@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>环境气象站 · OneNET</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+  <style>
+    :root {
+      --bg-start: #f8fafc;
+      --bg-end: #eff6ff;
+      --card-bg: rgba(255,255,255,0.8);
+      --card-border: rgba(255,255,255,0.6);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --accent: #2563eb;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+      --shadow-md: 0 10px 25px -5px rgba(0,0,0,0.05), 0 8px 10px -6px rgba(0,0,0,0.02);
+      --shadow-lg: 0 20px 30px -10px rgba(0,0,0,0.08);
+      --radius: 1.5rem;
+      --radius-sm: 1rem;
+      --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: linear-gradient(135deg, #f0f4ff 0%, #f9fafb 100%);
+      font-family: 'Inter', 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 1.25rem;
+    }
+    .dashboard {
+      max-width: 1100px;
+      width: 100%;
+    }
+    /* 头部卡片 */
+    .header-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: var(--radius);
+      padding: 1.5rem 2rem;
+      box-shadow: var(--shadow-md);
+      border: 1px solid var(--card-border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 2rem;
+      transition: var(--transition);
+    }
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: #ffffffcc;
+      backdrop-filter: blur(6px);
+      padding: 0.4rem 1.25rem;
+      border-radius: 999px;
+      font-weight: 500;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid rgba(148,163,184,0.2);
+    }
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #d1d5db;
+      transition: background 0.3s;
+    }
+    .status-dot.online {
+      background: #10b981;
+      box-shadow: 0 0 12px #10b98180;
+    }
+    /* 卡片网格 */
+    .grid-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    .property-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      box-shadow: var(--shadow-md);
+      border: 1px solid var(--card-border);
+      transition: var(--transition);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+    .property-card:hover {
+      transform: translateY(-6px);
+      box-shadow: var(--shadow-lg), 0 0 0 1px rgba(59,130,246,0.1);
+      border-color: rgba(59,130,246,0.25);
+      background: rgba(255,255,255,0.9);
+    }
+    .property-card .icon-circle {
+      width: 3.2rem;
+      height: 3.2rem;
+      border-radius: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      margin-bottom: 1rem;
+      background: white;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.03);
+    }
+    .property-card .value {
+      font-size: 2.6rem;
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: -0.5px;
+      color: #0f172a;
+    }
+    .property-card .unit {
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-left: 0.15rem;
+    }
+    .property-card .hint {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+    .footer-note {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      margin-top: 1rem;
+      opacity: 0.8;
+    }
+    /* 弹窗 */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.4);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 1rem;
+    }
+    .modal-content {
+      background: rgba(255,255,255,0.95);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: var(--radius);
+      width: 100%;
+      max-width: 750px;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 1.8rem;
+      box-shadow: 0 30px 50px rgba(0,0,0,0.25);
+      border: 1px solid rgba(255,255,255,0.5);
+    }
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 2rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+    .modal-close:hover { color: #0f172a; }
+    @media (max-width: 640px) {
+      body { padding: 0.75rem; }
+      .header-card { padding: 1.25rem; flex-direction: column; align-items: flex-start; gap: 1rem; }
+      .property-card .value { font-size: 2.2rem; }
+      .btn { padding: 0.7rem 1.5rem; font-size: 0.9rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="dashboard">
+  <!-- 头部 -->
+  <div class="header-card">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-slate-800">🌿 环境气象站</h1>
+      <p class="text-sm text-slate-500 mt-0.5 font-medium">ESP32 · 实时云端监测</p>
+    </div>
+    <div class="status-pill">
+      <span id="statusDot" class="status-dot"></span>
+      <span id="statusText" class="text-sm text-slate-700">检测中…</span>
+    </div>
+  </div>
+
+  <!-- 属性卡片 -->
+  <div class="grid-cards">
+    <div class="property-card" data-identifier="temp" data-name="温度" data-unit="°C" data-color="#3b82f6">
+      <div class="icon-circle" style="background: #eff6ff; color: #3b82f6;"><i class="fas fa-temperature-high"></i></div>
+      <div class="value"><span id="val-temp">--</span><span class="unit">°C</span></div>
+      <div class="hint"><i class="fas fa-chart-line text-xs opacity-60"></i> 查看历史趋势</div>
+    </div>
+    <div class="property-card" data-identifier="humi" data-name="湿度" data-unit="%" data-color="#10b981">
+      <div class="icon-circle" style="background: #ecfdf5; color: #10b981;"><i class="fas fa-droplet"></i></div>
+      <div class="value"><span id="val-humi">--</span><span class="unit">%</span></div>
+      <div class="hint"><i class="fas fa-chart-line text-xs opacity-60"></i> 查看历史趋势</div>
+    </div>
+    <div class="property-card" data-identifier="light" data-name="光照" data-unit="lux" data-color="#f59e0b">
+      <div class="icon-circle" style="background: #fffbeb; color: #f59e0b;"><i class="fas fa-sun"></i></div>
+      <div class="value"><span id="val-light">--</span><span class="unit">lux</span></div>
+      <div class="hint"><i class="fas fa-chart-line text-xs opacity-60"></i> 查看历史趋势</div>
+    </div>
+  </div>
+
+  <div class="footer-note">数据每15秒自动刷新 · 点击卡片查看历史折线</div>
+</div>
+
+<!-- 历史数据弹窗 -->
+<div id="historyModal" class="modal" style="display: none;">
+  <div class="modal-content">
+    <div class="flex justify-between items-center mb-5">
+      <h3 id="modalTitle" class="text-xl font-bold text-slate-800">历史数据</h3>
+      <button id="closeModal" class="modal-close">&times;</button>
+    </div>
+    <div id="historyChart" style="width:100%;height:380px;"></div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    const CONFIG = {
+      token: "version=2018-10-31&res=products%2FBq62g8gO7s%2Fdevices%2Fesp32&et=1805693871&method=md5&sign=FOWQYotVvWJ%2FRG8feyJE0A%3D%3D",
+      productId: "Bq62g8gO7s",
+      deviceName: "esp32",
+      baseUrl: "https://iot-api.heclouds.com"
+    };
+
+    async function apiGet(path, params = {}) {
+      const url = new URL(path, CONFIG.baseUrl);
+      Object.keys(params).forEach(k => url.searchParams.set(k, params[k]));
+      const res = await fetch(url.toString(), { headers: { "authorization": CONFIG.token } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    }
+
+    async function updateDeviceStatus() {
+      try {
+        const data = await apiGet("/device/detail", { product_id: CONFIG.productId, device_name: CONFIG.deviceName });
+        const dot = document.getElementById("statusDot");
+        const text = document.getElementById("statusText");
+        if (data.code === 0 && data.data) {
+          const online = data.data.status === 1 || data.data.online === true;
+          dot.className = "status-dot" + (online ? " online" : "");
+          text.textContent = online ? "设备在线" : "设备离线";
+        } else {
+          dot.className = "status-dot";
+          text.textContent = "状态未知";
+        }
+      } catch (err) { console.warn("状态获取失败", err); }
+    }
+
+    async function updateProperties() {
+      try {
+        const data = await apiGet("/thingmodel/query-device-property", { product_id: CONFIG.productId, device_name: CONFIG.deviceName });
+        if (data.code !== 0 || !data.data) return;
+        const list = data.data;
+        const temp = list.find(i => i.identifier === "temp");
+        document.getElementById("val-temp").textContent = temp?.value !== undefined ? parseFloat(temp.value).toFixed(1) : "--";
+        const humi = list.find(i => i.identifier === "humi");
+        document.getElementById("val-humi").textContent = humi?.value !== undefined ? parseFloat(humi.value).toFixed(1) : "--";
+        const light = list.find(i => i.identifier === "light");
+        document.getElementById("val-light").textContent = light?.value !== undefined ? parseInt(light.value) : "--";
+      } catch (err) { console.warn("属性获取失败", err); }
+    }
+
+    let chartInstance = null;
+
+    async function showHistory(identifier, name, unit, color) {
+      const modal = document.getElementById("historyModal");
+      document.getElementById("modalTitle").textContent = `${name} 历史趋势`;
+      modal.style.display = "flex";
+      if (!chartInstance) chartInstance = echarts.init(document.getElementById("historyChart"));
+      chartInstance.showLoading();
+      try {
+        const end = Date.now();
+        const start = end - 24 * 60 * 60 * 1000;
+        const data = await apiGet("/thingmodel/query-device-property-history", {
+          product_id: CONFIG.productId,
+          device_name: CONFIG.deviceName,
+          identifier: identifier,
+          start_time: start,
+          end_time: end,
+          limit: 200
+        });
+        if (data.code !== 0 || !data.data) { alert("无历史数据"); chartInstance.hideLoading(); return; }
+        const list = data.data.list || [];
+        list.reverse();
+        const times = list.map(item => {
+          const d = new Date(parseInt(item.time));
+          return `${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}`;
+        });
+        const values = list.map(item => parseFloat(item.value));
+        chartInstance.setOption({
+          tooltip: { trigger: 'axis', backgroundColor: 'rgba(255,255,255,0.9)', borderColor: '#e2e8f0', textStyle: { color: '#0f172a' } },
+          grid: { left: '5%', right: '5%', bottom: '10%', top: '10%' },
+          xAxis: { type: 'category', data: times, axisLabel: { rotate: 15, fontSize: 10, color: '#64748b' }, axisLine: { lineStyle: { color: '#cbd5e1' } } },
+          yAxis: { type: 'value', name: unit, nameTextStyle: { fontSize: 10, color: '#64748b' }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
+          series: [{
+            name: name, type: 'line', data: values, smooth: true, symbol: 'circle', symbolSize: 5,
+            lineStyle: { color: color, width: 2.8 }, itemStyle: { color: color },
+            areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: color + '30' }, { offset: 1, color: color + '03' }]) }
+          }]
+        }, true);
+        chartInstance.hideLoading();
+        window.addEventListener('resize', () => chartInstance?.resize());
+      } catch (err) { console.error(err); alert("加载失败"); chartInstance.hideLoading(); }
+    }
+
+    function closeModal() { document.getElementById("historyModal").style.display = "none"; }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      updateDeviceStatus();
+      updateProperties();
+      setInterval(() => { updateDeviceStatus(); updateProperties(); }, 15000);
+      document.querySelectorAll(".property-card").forEach(card => {
+        card.addEventListener("click", () => {
+          showHistory(card.dataset.identifier, card.dataset.name, card.dataset.unit, card.dataset.color);
+        });
+      });
+      document.getElementById("closeModal").addEventListener("click", closeModal);
+      document.getElementById("historyModal").addEventListener("click", (e) => {
+        if (e.target === document.getElementById("historyModal")) closeModal();
+      });
+    });
+  })();
+</script>
+</body>
+</html>
